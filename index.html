@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Downloader versi Zikri</title>
+  <style>
+    body {
+      margin:0; padding:0; font-family:Arial,sans-serif; color:#fff;
+      text-align:center; overflow-x:hidden;
+    }
+    /* Video latar belakang */
+    #bg-video {
+      position:fixed; top:0; left:0;
+      width:100vw; height:100vh;
+      object-fit:contain;
+      background:black;
+      z-index:-1;
+      pointer-events:none;
+    }
+    .container {
+      position:relative; z-index:2;
+      background:rgba(0,0,0,0.65); padding:20px; margin:40px auto;
+      border-radius:15px; width:90%; max-width:400px;
+      box-shadow:0 4px 15px rgba(0,0,0,0.5);
+    }
+    h2 { color:yellow; margin-bottom:15px; }
+    input,select {
+      width:100%; padding:10px; margin-bottom:15px;
+      border:none; border-radius:10px;
+    }
+    button {
+      width:100%; padding:12px; margin:6px 0;
+      border:none; border-radius:10px; font-weight:bold;
+      cursor:pointer; font-size:15px;
+    }
+    .download-btn {background:linear-gradient(to right,#ff0080,#7928ca);color:#fff;}
+    .foto-btn {background:linear-gradient(to right,#00c6ff,#0072ff);color:#fff;}
+    .musik-btn {background:linear-gradient(to right,#ff512f,#dd2476);color:#fff;}
+    .toggle-btn {background:#28a745;color:#fff;}
+    #foto-live-preview {margin-top:15px;display:none;flex-direction:column;align-items:center;}
+    /* Efek auto replay animasi zoom */
+    @keyframes liveReplay {
+      0%,100% { transform:scale(1); }
+      50% { transform:scale(1.05); }
+    }
+    #foto-canvas {
+      border:2px solid #fff;
+      border-radius:10px;
+      max-width:90%;
+      animation: liveReplay 3s infinite;
+    }
+    #video-preview {
+      max-width:90%;
+      border-radius:10px;
+      margin-top:10px;
+    }
+  </style>
+</head>
+<body>
+  <video autoplay muted loop id="bg-video">
+    <source src="https://files.catbox.moe/paawkz.mp4" type="video/mp4">
+  </video>
+
+  <div class="container">
+    <h2>Downloader versi Zikri</h2>
+    <input type="text" id="link" placeholder="Tempel tautan TikTok di sini">
+    <button class="download-btn" onclick="downloadVideo()">Download Video</button>
+
+    <select id="durasi">
+      <option value="3">Foto Live 3 detik</option>
+      <option value="4">Foto Live 4 detik</option>
+      <option value="5">Foto Live 5 detik</option>
+    </select>
+    <button class="foto-btn" onclick="downloadFoto()">Download Foto Live</button>
+
+    <button class="musik-btn" onclick="downloadMusik()">Download Musik</button>
+    <button class="toggle-btn" onclick="toggleSuara()">ON / OFF Suara</button>
+
+    <div id="foto-live-preview">
+      <h3>Foto Live Preview</h3>
+      <canvas id="foto-canvas" width="300" height="300"></canvas>
+      <!-- Video auto replay akan ditambahkan lewat JS -->
+    </div>
+  </div>
+
+  <script>
+    const bgVideo = document.getElementById("bg-video");
+    const canvas = document.getElementById("foto-canvas");
+    const ctx = canvas.getContext("2d");
+
+    async function fetchTikTokData(url){
+      if(!url){alert("⚠️ Tempel dulu tautan TikTok!");return null;}
+      try{
+        const res = await fetch("https://www.tikwm.com/api/?url="+encodeURIComponent(url));
+        const data = await res.json();
+        if(data.code===0) return data.data;
+        else{alert("❌ Gagal mengambil data!");return null;}
+      }catch(e){alert("❌ Error koneksi API!");return null;}
+    }
+
+    async function downloadVideo(){
+      const url=document.getElementById("link").value;
+      const data=await fetchTikTokData(url);
+      if(data) window.open(data.play,"_blank");
+    }
+
+    async function downloadMusik(){
+      const url=document.getElementById("link").value;
+      const data=await fetchTikTokData(url);
+      if(data) window.open(data.music,"_blank");
+    }
+
+    async function downloadFoto(){
+      const url=document.getElementById("link").value;
+      const durasi=document.getElementById("durasi").value;
+      const data=await fetchTikTokData(url);
+      if(!data) return;
+
+      // Tampilkan cover di canvas
+      const cover=data.cover;
+      const img=new Image();
+      img.crossOrigin="anonymous";
+      img.src=cover;
+      img.onload=()=>{
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        const preview=document.getElementById("foto-live-preview");
+        preview.style.display="flex";
+
+        // Buat video auto replay di bawah canvas
+        let oldVideo=document.getElementById("video-preview");
+        if(oldVideo) oldVideo.remove();
+        const vid=document.createElement("video");
+        vid.id="video-preview";
+        vid.src=data.play;
+        vid.autoplay=true;
+        vid.loop=true;
+        vid.muted=true;
+        vid.playsInline=true;
+        preview.appendChild(vid);
+
+        // Unduh gambar
+        canvas.toBlob(blob=>{
+          const link=document.createElement("a");
+          link.href=URL.createObjectURL(blob);
+          link.download=`foto_live_${durasi}s.png`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        },"image/png");
+      };
+    }
+
+    function toggleSuara(){
+      bgVideo.muted=!bgVideo.muted;
+      alert(bgVideo.muted?"🔇 Suara dimatikan":"🔊 Suara dihidupkan");
+    }
+  </script>
+</body>
+</html>
